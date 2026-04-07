@@ -1,0 +1,2 @@
+ALTER TABLE public.articles DROP CONSTRAINT articles_category_check;
+ALTER TABLE public.articles ADD CONSTRAINT articles_category_check CHECK (category = ANY (ARRAY['Вести'::text, 'Култура'::text, 'Традиција'::text, 'Догађаји'::text, 'Природа'::text, 'Спорт'::text, 'Белосветске вести'::text]));
