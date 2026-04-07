@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Article = Tables<"articles">;
-const categories = ["Вести", "Култура", "Традиција", "Догађаји", "Природа", "Спорт"] as const;
+const categories = ["Вести", "Култура", "Традиција", "Догађаји", "Природа", "Спорт", "Белосветске вести"] as const;
 
 interface EditorUser {
   user_id: string;

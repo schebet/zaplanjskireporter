@@ -8,6 +8,7 @@ const colorClasses: Record<string, string> = {
   "cat-events": "bg-cat-events text-primary-foreground",
   "cat-nature": "bg-cat-nature text-primary-foreground",
   "cat-sport": "bg-cat-sport text-primary-foreground",
+  "cat-world": "bg-cat-world text-primary-foreground",
 };
 
 interface CategoryBadgeProps {

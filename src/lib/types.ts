@@ -1,4 +1,4 @@
-export type Category = "Вести" | "Култура" | "Традиција" | "Догађаји" | "Природа" | "Спорт";
+export type Category = "Вести" | "Култура" | "Традиција" | "Догађаји" | "Природа" | "Спорт" | "Белосветске вести";
 
 export type DialectZone = "Стандардни српски" | "Заплањски дијалект";
 
@@ -22,4 +22,5 @@ export const categoryColorMap: Record<Category, string> = {
   "Догађаји": "cat-events",
   "Природа": "cat-nature",
   "Спорт": "cat-sport",
+  "Белосветске вести": "cat-world",
 };
