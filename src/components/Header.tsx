@@ -14,6 +14,7 @@ const categories: { name: Category; colorClass: string }[] = [
   { name: "Догађаји", colorClass: "text-cat-events hover:text-cat-events/80" },
   { name: "Природа", colorClass: "text-cat-nature hover:text-cat-nature/80" },
   { name: "Спорт", colorClass: "text-cat-sport hover:text-cat-sport/80" },
+  { name: "Белосветске вести", colorClass: "text-cat-world hover:text-cat-world/80" },
 ];
 
 const dialects: DialectZone[] = ["Стандардни српски", "Заплањски дијалект"];

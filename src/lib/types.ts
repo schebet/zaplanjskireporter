@@ -22,4 +22,5 @@ export const categoryColorMap: Record<Category, string> = {
   "Догађаји": "cat-events",
   "Природа": "cat-nature",
   "Спорт": "cat-sport",
+  "Белосветске вести": "cat-world",
 };

@@ -58,6 +58,7 @@ export default {
           events: "hsl(var(--cat-events))",
           nature: "hsl(var(--cat-nature))",
           sport: "hsl(var(--cat-sport))",
+          world: "hsl(var(--cat-world))",
           highlight: "hsl(var(--cat-highlight))",
         },
         sidebar: {
