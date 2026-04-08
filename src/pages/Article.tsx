@@ -121,9 +121,10 @@ const Article = () => {
             </button>
           </div>
           <p className="text-lg text-muted-foreground mb-8 font-medium leading-relaxed">{excerpt}</p>
-          <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap">
+          <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap mb-8">
             {content}
           </div>
+          <ArticleComments articleId={article.id} />
         </article>
       </main>
       <Footer />
