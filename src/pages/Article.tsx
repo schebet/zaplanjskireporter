@@ -4,7 +4,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialect } from "@/contexts/DialectContext";
-import { Loader2, Calendar, Clock, User } from "lucide-react";
+import { Loader2, Calendar, Clock, User, Facebook, Twitter, Share2, Link as LinkIcon } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 
 type DBArticle = Tables<"articles">;
