@@ -94,7 +94,7 @@ export function Header() {
         </div>
 
         {/* Category nav - desktop */}
-        <nav className="hidden md:flex items-center gap-6 pb-3">
+        <nav className="hidden md:flex items-center justify-end gap-6 pb-3">
           <Link
             to="/"
             className={cn(
