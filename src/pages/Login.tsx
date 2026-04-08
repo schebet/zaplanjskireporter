@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { LogIn, UserPlus, Clock, Loader2 } from "lucide-react";
+import { LogIn, UserPlus, Clock } from "lucide-react";
 
 const Login = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -14,36 +13,15 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(false);
-  const [checkingProfile, setCheckingProfile] = useState(false);
   const { signIn, signUp, signOut, role, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect based on role and profile completion
+  // Redirect if already logged in with a role
   useEffect(() => {
-    if (authLoading) return;
-    if (!user) return;
-
-    if (role) {
+    if (user && role) {
       navigate("/admin");
-      return;
     }
-
-    // User logged in but no role - check if profile is complete
-    const checkProfile = async () => {
-      setCheckingProfile(true);
-      const { data } = await supabase
-        .from("profiles")
-        .select("is_profile_complete")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (!data?.is_profile_complete) {
-        navigate("/setup-profile");
-      }
-      setCheckingProfile(false);
-    };
-    checkProfile();
-  }, [user, role, authLoading, navigate]);
+  }, [user, role, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,6 +33,7 @@ const Login = () => {
         toast.error(error.message);
       } else {
         toast.success("Успешно логовање!");
+        // Role-based redirect handled by useEffect above
       }
     } else {
       const { error } = await signUp(email, password, displayName);
@@ -67,16 +46,8 @@ const Login = () => {
     setLoading(false);
   };
 
-  if (authLoading || checkingProfile) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  // Show pending approval screen for logged-in users without roles (but profile is complete)
-  if (user && !role) {
+  // Show pending approval screen for logged-in users without roles
+  if (user && !role && !authLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-md text-center">
@@ -90,7 +61,7 @@ const Login = () => {
             <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <h2 className="text-lg font-serif font-bold text-foreground mb-2">Чека се одобрење</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Ваш профил је послат. Администратор треба да одобри ваш приступ.
+              Ваш налог је регистрован. Администратор треба да одобри ваш приступ.
             </p>
             <Button variant="outline" onClick={signOut} className="w-full">
               Одјави се

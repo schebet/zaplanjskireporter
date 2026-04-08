@@ -10,7 +10,6 @@ import Login from "./pages/Login.tsx";
 import Admin from "./pages/Admin.tsx";
 import Article from "./pages/Article.tsx";
 import Profile from "./pages/Profile.tsx";
-import SetupProfile from "./pages/SetupProfile.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -29,7 +28,6 @@ const App = () => (
               <Route path="/admin" element={<Admin />} />
               <Route path="/article/:id" element={<Article />} />
               <Route path="/profile" element={<Profile />} />
-              <Route path="/setup-profile" element={<SetupProfile />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
