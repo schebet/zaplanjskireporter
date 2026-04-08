@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Menu, X, Globe, Settings } from "lucide-react";
+import { Menu, X, Globe, Settings, UserCircle } from "lucide-react";
 import splashLogo from "@/assets/splash-logo.png";
 import { Link, useSearchParams } from "react-router-dom";
 import { Category, DialectZone } from "@/lib/types";
@@ -73,10 +73,15 @@ export function Header() {
                 </button>
               ))}
             </div>
-            {(role === "admin" || role === "editor") ? (
-              <Link to="/admin" className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
-                <Settings className="h-4 w-4" /> CMS
-              </Link>
+            {user && (role === "admin" || role === "editor" || role === "lektor") ? (
+              <div className="flex items-center gap-2">
+                <Link to="/admin" className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+                  <Settings className="h-4 w-4" /> CMS
+                </Link>
+                <Link to="/profile" className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+                  <UserCircle className="h-4 w-4" /> Профил
+                </Link>
+              </div>
             ) : (
               <Link to="/login" className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
                 Пријава
