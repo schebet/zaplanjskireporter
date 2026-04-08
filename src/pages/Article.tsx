@@ -4,7 +4,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialect } from "@/contexts/DialectContext";
-import { Loader2, Calendar, Clock, User } from "lucide-react";
+import { Loader2, Calendar, Clock, User, Facebook, Twitter, Share2, Link as LinkIcon } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 
 type DBArticle = Tables<"articles">;
@@ -83,6 +83,41 @@ const Article = () => {
             <span className="flex items-center gap-1"><User className="h-4 w-4" /> {article.author}</span>
             <span className="flex items-center gap-1"><Calendar className="h-4 w-4" /> {new Date(article.created_at).toLocaleDateString("sr-Latn-RS")}</span>
             <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {article.read_time || "5 мин"}</span>
+          </div>
+          <div className="flex items-center gap-3 mb-8">
+            <span className="text-sm text-muted-foreground mr-1">{t("Подели")}:</span>
+            <a
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors"
+              title="Facebook"
+            >
+              <Facebook className="h-4 w-4" />
+            </a>
+            <a
+              href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(title)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors"
+              title="Twitter / X"
+            >
+              <Twitter className="h-4 w-4" />
+            </a>
+            <a
+              href={`viber://forward?text=${encodeURIComponent(title + " " + window.location.href)}`}
+              className="p-2 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors"
+              title="Viber"
+            >
+              <Share2 className="h-4 w-4" />
+            </a>
+            <button
+              onClick={() => { navigator.clipboard.writeText(window.location.href); }}
+              className="p-2 rounded-full bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors"
+              title={t("Копирај линк")}
+            >
+              <LinkIcon className="h-4 w-4" />
+            </button>
           </div>
           <p className="text-lg text-muted-foreground mb-8 font-medium leading-relaxed">{excerpt}</p>
           <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap">
