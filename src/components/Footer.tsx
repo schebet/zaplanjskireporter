@@ -14,17 +14,6 @@ export function Footer() {
             </p>
           </div>
           <div>
-            <h4 className="font-serif font-bold text-lg mb-3">{t("Категорије")}</h4>
-            <ul className="space-y-1 text-sm text-primary-foreground/70">
-              <li><a href="#" className="hover:text-primary-foreground transition-colors">{t("Вести")}</a></li>
-              <li><a href="#" className="hover:text-primary-foreground transition-colors">{t("Култура")}</a></li>
-              <li><a href="#" className="hover:text-primary-foreground transition-colors">{t("Традиција")}</a></li>
-              <li><a href="#" className="hover:text-primary-foreground transition-colors">{t("Догађаји")}</a></li>
-              <li><a href="#" className="hover:text-primary-foreground transition-colors">{t("Природа")}</a></li>
-              <li><a href="#" className="hover:text-primary-foreground transition-colors">{t("Спорт")}</a></li>
-            </ul>
-          </div>
-          <div>
             <h4 className="font-serif font-bold text-lg mb-3">{t("Контакт")}</h4>
             <ul className="space-y-1 text-sm text-primary-foreground/70">
               <li>📧 redakcija@zaplanje.rs</li>
