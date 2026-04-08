@@ -24,6 +24,7 @@ interface EditorUser {
 interface PendingUser {
   user_id: string;
   display_name?: string;
+  avatar_url?: string;
 }
 
 const Admin = () => {
@@ -113,23 +114,21 @@ const Admin = () => {
   };
 
   const fetchPendingUsers = async () => {
-    // Get all profiles
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("user_id, display_name");
+      .select("user_id, display_name, avatar_url, is_profile_complete");
     if (!profiles) return;
 
-    // Get all users who already have roles
     const { data: roles } = await supabase
       .from("user_roles")
       .select("user_id");
     
     const roleUserIds = new Set(roles?.map(r => r.user_id) || []);
     
-    // Filter profiles that don't have roles yet (excluding current user)
-    const pending = profiles
-      .filter(p => !roleUserIds.has(p.user_id) && p.user_id !== user?.id)
-      .map(p => ({ user_id: p.user_id, display_name: p.display_name || undefined }));
+    // Only show users who completed their profile but don't have a role yet
+    const pending = (profiles as any[])
+      .filter(p => !roleUserIds.has(p.user_id) && p.user_id !== user?.id && p.is_profile_complete)
+      .map(p => ({ user_id: p.user_id, display_name: p.display_name || undefined, avatar_url: p.avatar_url || undefined }));
     
     setPendingUsers(pending);
   };
@@ -609,9 +608,18 @@ const Admin = () => {
                   <div className="space-y-3">
                     {pendingUsers.map((pu) => (
                       <div key={pu.user_id} className="flex items-center justify-between bg-secondary/50 rounded-lg p-3">
-                        <div>
-                          <p className="font-medium text-foreground text-sm">{pu.display_name || pu.user_id}</p>
-                          <span className="text-xs text-muted-foreground">Регистрован корисник — чека одобрење</span>
+                        <div className="flex items-center gap-3">
+                          {pu.avatar_url ? (
+                            <img src={pu.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover border border-border" />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center border border-border">
+                              <UserCheck className="h-5 w-5 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-medium text-foreground text-sm">{pu.display_name || "Непознато"}</p>
+                            <span className="text-xs text-muted-foreground">Чека одобрење</span>
+                          </div>
                         </div>
                         <div className="flex gap-2 items-center">
                           <Select
