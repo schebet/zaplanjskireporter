@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useDialect } from "@/contexts/DialectContext";
 import { Loader2, Calendar, Clock, User, Facebook, Twitter, Share2, Link as LinkIcon } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
+import { ArticleComments } from "@/components/ArticleComments";
 
 type DBArticle = Tables<"articles">;
 
@@ -120,9 +121,10 @@ const Article = () => {
             </button>
           </div>
           <p className="text-lg text-muted-foreground mb-8 font-medium leading-relaxed">{excerpt}</p>
-          <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap">
+          <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap mb-8">
             {content}
           </div>
+          <ArticleComments articleId={article.id} />
         </article>
       </main>
       <Footer />
