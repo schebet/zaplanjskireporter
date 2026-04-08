@@ -608,9 +608,18 @@ const Admin = () => {
                   <div className="space-y-3">
                     {pendingUsers.map((pu) => (
                       <div key={pu.user_id} className="flex items-center justify-between bg-secondary/50 rounded-lg p-3">
-                        <div>
-                          <p className="font-medium text-foreground text-sm">{pu.display_name || pu.user_id}</p>
-                          <span className="text-xs text-muted-foreground">Регистрован корисник — чека одобрење</span>
+                        <div className="flex items-center gap-3">
+                          {pu.avatar_url ? (
+                            <img src={pu.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover border border-border" />
+                          ) : (
+                            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center border border-border">
+                              <UserCheck className="h-5 w-5 text-muted-foreground" />
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-medium text-foreground text-sm">{pu.display_name || "Непознато"}</p>
+                            <span className="text-xs text-muted-foreground">Чека одобрење</span>
+                          </div>
                         </div>
                         <div className="flex gap-2 items-center">
                           <Select
