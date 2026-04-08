@@ -24,6 +24,7 @@ interface EditorUser {
 interface PendingUser {
   user_id: string;
   display_name?: string;
+  avatar_url?: string;
 }
 
 const Admin = () => {
@@ -113,23 +114,21 @@ const Admin = () => {
   };
 
   const fetchPendingUsers = async () => {
-    // Get all profiles
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("user_id, display_name");
+      .select("user_id, display_name, avatar_url, is_profile_complete");
     if (!profiles) return;
 
-    // Get all users who already have roles
     const { data: roles } = await supabase
       .from("user_roles")
       .select("user_id");
     
     const roleUserIds = new Set(roles?.map(r => r.user_id) || []);
     
-    // Filter profiles that don't have roles yet (excluding current user)
-    const pending = profiles
-      .filter(p => !roleUserIds.has(p.user_id) && p.user_id !== user?.id)
-      .map(p => ({ user_id: p.user_id, display_name: p.display_name || undefined }));
+    // Only show users who completed their profile but don't have a role yet
+    const pending = (profiles as any[])
+      .filter(p => !roleUserIds.has(p.user_id) && p.user_id !== user?.id && p.is_profile_complete)
+      .map(p => ({ user_id: p.user_id, display_name: p.display_name || undefined, avatar_url: p.avatar_url || undefined }));
     
     setPendingUsers(pending);
   };
