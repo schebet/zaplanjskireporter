@@ -6,7 +6,7 @@ export function Footer() {
   return (
     <footer className="bg-primary text-primary-foreground mt-12">
       <div className="container mx-auto px-4 py-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div>
             <h4 className="font-serif font-bold text-lg mb-3">{t("О нама")}</h4>
             <p className="text-sm text-primary-foreground/70 leading-relaxed">
