@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Plus, LogOut, Trash2, Edit, Eye, EyeOff, Star, Sparkles, Loader2, Users, Upload, Image as ImageIcon, UserCheck, UserX } from "lucide-react";
+import { Plus, LogOut, Trash2, Edit, Eye, EyeOff, Star, Sparkles, Loader2, Users, Upload, Image as ImageIcon, UserCheck, UserX, Music, Calendar } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
@@ -24,6 +24,25 @@ interface EditorUser {
 interface PendingUser {
   user_id: string;
   display_name?: string;
+}
+
+interface MusicTrack {
+  id: string;
+  title: string;
+  title_dialect: string | null;
+  description: string | null;
+  description_dialect: string | null;
+  audio_url: string;
+  is_active: boolean;
+}
+
+interface OnThisDayEvent {
+  id: string;
+  month: number;
+  day: number;
+  year_text: string;
+  text_standard: string;
+  text_dialect: string | null;
 }
 
 const Admin = () => {
@@ -44,6 +63,17 @@ const Admin = () => {
   const [addingEditor, setAddingEditor] = useState(false);
   const [approvingUser, setApprovingUser] = useState<string | null>(null);
   const [approveRoles, setApproveRoles] = useState<Record<string, "editor" | "lektor">>({});
+
+  // Sidebar management
+  const [musicTracks, setMusicTracks] = useState<MusicTrack[]>([]);
+  const [onThisDayEvents, setOnThisDayEvents] = useState<OnThisDayEvent[]>([]);
+  const [showMusicForm, setShowMusicForm] = useState(false);
+  const [editingMusic, setEditingMusic] = useState<string | null>(null);
+  const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [musicForm, setMusicForm] = useState({ title: "", title_dialect: "", description: "", description_dialect: "", audio_url: "", is_active: true });
+  const [showEventForm, setShowEventForm] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<string | null>(null);
+  const [eventForm, setEventForm] = useState({ month: new Date().getMonth() + 1, day: new Date().getDate(), year_text: "", text_standard: "", text_dialect: "" });
 
   // Form state
   const [form, setForm] = useState({
@@ -69,10 +99,12 @@ const Admin = () => {
   useEffect(() => {
     if (user && role) {
       fetchArticles();
-    if (role === "admin") {
-      fetchEditors();
-      fetchPendingUsers();
-    }
+      fetchMusicTracks();
+      fetchOnThisDayEvents();
+      if (role === "admin") {
+        fetchEditors();
+        fetchPendingUsers();
+      }
     }
   }, [user, role]);
 
@@ -81,7 +113,6 @@ const Admin = () => {
       .from("articles")
       .select("*")
       .order("created_at", { ascending: false });
-    // Lektor only sees published articles
     if (role === "lektor") {
       query = query.eq("is_published", true);
     }
@@ -113,25 +144,39 @@ const Admin = () => {
   };
 
   const fetchPendingUsers = async () => {
-    // Get all profiles
     const { data: profiles } = await supabase
       .from("profiles")
       .select("user_id, display_name");
     if (!profiles) return;
 
-    // Get all users who already have roles
     const { data: roles } = await supabase
       .from("user_roles")
       .select("user_id");
     
     const roleUserIds = new Set(roles?.map(r => r.user_id) || []);
     
-    // Filter profiles that don't have roles yet (excluding current user)
     const pending = profiles
       .filter(p => !roleUserIds.has(p.user_id) && p.user_id !== user?.id)
       .map(p => ({ user_id: p.user_id, display_name: p.display_name || undefined }));
     
     setPendingUsers(pending);
+  };
+
+  const fetchMusicTracks = async () => {
+    const { data } = await supabase
+      .from("sidebar_music")
+      .select("id, title, title_dialect, description, description_dialect, audio_url, is_active")
+      .order("created_at", { ascending: false });
+    setMusicTracks(data || []);
+  };
+
+  const fetchOnThisDayEvents = async () => {
+    const { data } = await supabase
+      .from("sidebar_on_this_day")
+      .select("id, month, day, year_text, text_standard, text_dialect")
+      .order("month", { ascending: true })
+      .order("day", { ascending: true });
+    setOnThisDayEvents(data || []);
   };
 
   const handleApproveUser = async (userId: string) => {
@@ -244,6 +289,44 @@ const Admin = () => {
     }
   };
 
+  const handleAudioUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("audio/")) {
+      toast.error("Само аудио фајлови су дозвољени");
+      return;
+    }
+
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error("Максимална величина аудио фајла је 20MB");
+      return;
+    }
+
+    setUploadingAudio(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("audio-files")
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage
+        .from("audio-files")
+        .getPublicUrl(fileName);
+
+      setMusicForm({ ...musicForm, audio_url: urlData.publicUrl });
+      toast.success("Аудио фајл отпремљен!");
+    } catch (e: any) {
+      toast.error("Грешка при отпремању: " + (e.message || "Непозната грешка"));
+    } finally {
+      setUploadingAudio(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!form.title.trim() || !form.excerpt.trim()) {
       toast.error("Наслов и извод су обавезни");
@@ -273,7 +356,6 @@ const Admin = () => {
         fetchArticles();
       }
     } else {
-      // Get display name from profile
       const { data: profile } = await supabase
         .from("profiles")
         .select("display_name")
@@ -365,6 +447,112 @@ const Admin = () => {
     }
   };
 
+  // Music CRUD
+  const resetMusicForm = () => {
+    setMusicForm({ title: "", title_dialect: "", description: "", description_dialect: "", audio_url: "", is_active: true });
+    setEditingMusic(null);
+    setShowMusicForm(false);
+  };
+
+  const handleSaveMusic = async () => {
+    if (!musicForm.title.trim() || !musicForm.audio_url.trim()) {
+      toast.error("Наслов и аудио фајл су обавезни");
+      return;
+    }
+
+    const payload = {
+      title: musicForm.title,
+      title_dialect: musicForm.title_dialect || null,
+      description: musicForm.description || null,
+      description_dialect: musicForm.description_dialect || null,
+      audio_url: musicForm.audio_url,
+      is_active: musicForm.is_active,
+      created_by: user?.id,
+    };
+
+    if (editingMusic) {
+      const { error } = await supabase.from("sidebar_music").update(payload).eq("id", editingMusic);
+      if (error) toast.error("Грешка: " + error.message);
+      else { toast.success("Песма ажурирана"); resetMusicForm(); fetchMusicTracks(); }
+    } else {
+      const { error } = await supabase.from("sidebar_music").insert(payload);
+      if (error) toast.error("Грешка: " + error.message);
+      else { toast.success("Песма додата"); resetMusicForm(); fetchMusicTracks(); }
+    }
+  };
+
+  const handleEditMusic = (t: MusicTrack) => {
+    setMusicForm({
+      title: t.title,
+      title_dialect: t.title_dialect || "",
+      description: t.description || "",
+      description_dialect: t.description_dialect || "",
+      audio_url: t.audio_url,
+      is_active: t.is_active,
+    });
+    setEditingMusic(t.id);
+    setShowMusicForm(true);
+  };
+
+  const handleDeleteMusic = async (id: string) => {
+    if (!confirm("Обрисати песму?")) return;
+    const { error } = await supabase.from("sidebar_music").delete().eq("id", id);
+    if (error) toast.error("Грешка: " + error.message);
+    else { toast.success("Песма обрисана"); fetchMusicTracks(); }
+  };
+
+  // On This Day CRUD
+  const resetEventForm = () => {
+    setEventForm({ month: new Date().getMonth() + 1, day: new Date().getDate(), year_text: "", text_standard: "", text_dialect: "" });
+    setEditingEvent(null);
+    setShowEventForm(false);
+  };
+
+  const handleSaveEvent = async () => {
+    if (!eventForm.year_text.trim() || !eventForm.text_standard.trim()) {
+      toast.error("Година и текст су обавезни");
+      return;
+    }
+
+    const payload = {
+      month: eventForm.month,
+      day: eventForm.day,
+      year_text: eventForm.year_text,
+      text_standard: eventForm.text_standard,
+      text_dialect: eventForm.text_dialect || null,
+      created_by: user?.id,
+    };
+
+    if (editingEvent) {
+      const { error } = await supabase.from("sidebar_on_this_day").update(payload).eq("id", editingEvent);
+      if (error) toast.error("Грешка: " + error.message);
+      else { toast.success("Догађај ажуриран"); resetEventForm(); fetchOnThisDayEvents(); }
+    } else {
+      const { error } = await supabase.from("sidebar_on_this_day").insert(payload);
+      if (error) toast.error("Грешка: " + error.message);
+      else { toast.success("Догађај додат"); resetEventForm(); fetchOnThisDayEvents(); }
+    }
+  };
+
+  const handleEditEvent = (ev: OnThisDayEvent) => {
+    setEventForm({
+      month: ev.month,
+      day: ev.day,
+      year_text: ev.year_text,
+      text_standard: ev.text_standard,
+      text_dialect: ev.text_dialect || "",
+    });
+    setEditingEvent(ev.id);
+    setShowEventForm(true);
+  };
+
+  const handleDeleteEvent = async (id: string) => {
+    if (!confirm("Обрисати догађај?")) return;
+    const { error } = await supabase.from("sidebar_on_this_day").delete().eq("id", id);
+    if (error) toast.error("Грешка: " + error.message);
+    else { toast.success("Догађај обрисан"); fetchOnThisDayEvents(); }
+  };
+
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -415,6 +603,7 @@ const Admin = () => {
         <Tabs defaultValue="articles">
           <TabsList className="mb-6">
             <TabsTrigger value="articles">Чланци</TabsTrigger>
+            <TabsTrigger value="sidebar"><Music className="h-4 w-4 mr-1" /> Бочни мени</TabsTrigger>
             {role === "admin" && <TabsTrigger value="editors"><Users className="h-4 w-4 mr-1" /> Уредници</TabsTrigger>}
           </TabsList>
 
@@ -594,6 +783,186 @@ const Admin = () => {
                   Нема чланака. Креирајте први чланак!
                 </p>
               )}
+            </div>
+          </TabsContent>
+
+          {/* Sidebar Management Tab */}
+          <TabsContent value="sidebar">
+            <div className="space-y-8">
+              {/* Music Corner Management */}
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-serif font-bold text-foreground flex items-center gap-2">
+                    <Music className="h-5 w-5 text-primary" /> Музички угао
+                  </h2>
+                  <Button onClick={() => { resetMusicForm(); setShowMusicForm(true); }}>
+                    <Plus className="h-4 w-4 mr-1" /> Додај песму
+                  </Button>
+                </div>
+
+                {showMusicForm && (
+                  <div className="bg-card rounded-xl border border-border p-6 mb-6">
+                    <h3 className="font-serif font-bold text-foreground mb-4">
+                      {editingMusic ? "Измени песму" : "Нова песма"}
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-1 block">Наслов</label>
+                        <Input value={musicForm.title} onChange={(e) => setMusicForm({ ...musicForm, title: e.target.value })} />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-1 block">Наслов (дијалект)</label>
+                        <Input value={musicForm.title_dialect} onChange={(e) => setMusicForm({ ...musicForm, title_dialect: e.target.value })} placeholder="Опционо..." />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-1 block">Опис</label>
+                        <Input value={musicForm.description} onChange={(e) => setMusicForm({ ...musicForm, description: e.target.value })} placeholder="Кратак опис..." />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-1 block">Опис (дијалект)</label>
+                        <Input value={musicForm.description_dialect} onChange={(e) => setMusicForm({ ...musicForm, description_dialect: e.target.value })} placeholder="Опционо..." />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="text-sm font-medium text-foreground mb-1 block">Аудио фајл</label>
+                        <div className="flex gap-2">
+                          <Input
+                            value={musicForm.audio_url}
+                            onChange={(e) => setMusicForm({ ...musicForm, audio_url: e.target.value })}
+                            placeholder="URL аудио фајла или отпремите..."
+                            className="flex-1"
+                          />
+                          <label className="cursor-pointer">
+                            <input type="file" accept="audio/*" className="hidden" onChange={handleAudioUpload} />
+                            <Button type="button" variant="outline" size="icon" disabled={uploadingAudio} asChild>
+                              <span>{uploadingAudio ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}</span>
+                            </Button>
+                          </label>
+                        </div>
+                        {musicForm.audio_url && (
+                          <audio controls className="mt-2 w-full" src={musicForm.audio_url} />
+                        )}
+                      </div>
+                      <div>
+                        <label className="flex items-center gap-2 text-sm">
+                          <input type="checkbox" checked={musicForm.is_active} onChange={(e) => setMusicForm({ ...musicForm, is_active: e.target.checked })} />
+                          Активна (приказује се на порталу)
+                        </label>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 mt-4">
+                      <Button onClick={handleSaveMusic}>{editingMusic ? "Сачувај" : "Додај"}</Button>
+                      <Button variant="outline" onClick={resetMusicForm}>Откажи</Button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  {musicTracks.map((track) => (
+                    <div key={track.id} className="bg-card rounded-lg border border-border p-4 flex items-center gap-4">
+                      <Music className="h-8 w-8 text-primary flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="font-serif font-bold text-foreground text-sm truncate">{track.title}</h4>
+                          {!track.is_active && (
+                            <span className="text-[10px] px-1.5 py-0.5 bg-muted text-muted-foreground rounded">Неактивна</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">{track.description || "Без описа"}</p>
+                      </div>
+                      <div className="flex gap-1 shrink-0">
+                        <Button size="sm" variant="ghost" onClick={() => handleEditMusic(track)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => handleDeleteMusic(track.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {musicTracks.length === 0 && (
+                    <p className="text-center text-muted-foreground py-8">Нема додатих песама.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* On This Day Management */}
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-serif font-bold text-foreground flex items-center gap-2">
+                    <Calendar className="h-5 w-5 text-accent" /> На данашњи дан
+                  </h2>
+                  <Button onClick={() => { resetEventForm(); setShowEventForm(true); }}>
+                    <Plus className="h-4 w-4 mr-1" /> Додај догађај
+                  </Button>
+                </div>
+
+                {showEventForm && (
+                  <div className="bg-card rounded-xl border border-border p-6 mb-6">
+                    <h3 className="font-serif font-bold text-foreground mb-4">
+                      {editingEvent ? "Измени догађај" : "Нови догађај"}
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-1 block">Месец</label>
+                        <Select value={String(eventForm.month)} onValueChange={(v) => setEventForm({ ...eventForm, month: Number(v) })}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {["Јануар","Фебруар","Март","Април","Мај","Јун","Јул","Август","Септембар","Октобар","Новембар","Децембар"].map((m, i) => (
+                              <SelectItem key={i + 1} value={String(i + 1)}>{m}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-1 block">Дан</label>
+                        <Input type="number" min={1} max={31} value={eventForm.day} onChange={(e) => setEventForm({ ...eventForm, day: Number(e.target.value) })} />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-foreground mb-1 block">Година</label>
+                        <Input value={eventForm.year_text} onChange={(e) => setEventForm({ ...eventForm, year_text: e.target.value })} placeholder="нпр. 1878 или XIX век" />
+                      </div>
+                      <div className="md:col-span-3">
+                        <label className="text-sm font-medium text-foreground mb-1 block">Текст (стандардни)</label>
+                        <Textarea value={eventForm.text_standard} onChange={(e) => setEventForm({ ...eventForm, text_standard: e.target.value })} rows={2} />
+                      </div>
+                      <div className="md:col-span-3">
+                        <label className="text-sm font-medium text-foreground mb-1 block">Текст (дијалект)</label>
+                        <Textarea value={eventForm.text_dialect} onChange={(e) => setEventForm({ ...eventForm, text_dialect: e.target.value })} rows={2} placeholder="Опционо — превод на дијалект..." />
+                      </div>
+                    </div>
+                    <div className="flex gap-2 mt-4">
+                      <Button onClick={handleSaveEvent}>{editingEvent ? "Сачувај" : "Додај"}</Button>
+                      <Button variant="outline" onClick={resetEventForm}>Откажи</Button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  {onThisDayEvents.map((ev) => (
+                    <div key={ev.id} className="bg-card rounded-lg border border-border p-4 flex items-center gap-4">
+                      <div className="text-center flex-shrink-0 w-14">
+                        <p className="text-xs font-bold text-accent">{ev.day}.{ev.month}.</p>
+                        <p className="text-[10px] text-muted-foreground">{ev.year_text}</p>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-foreground truncate">{ev.text_standard}</p>
+                        {ev.text_dialect && <p className="text-xs text-muted-foreground truncate italic">{ev.text_dialect}</p>}
+                      </div>
+                      <div className="flex gap-1 shrink-0">
+                        <Button size="sm" variant="ghost" onClick={() => handleEditEvent(ev)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => handleDeleteEvent(ev.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                  {onThisDayEvents.length === 0 && (
+                    <p className="text-center text-muted-foreground py-8">Нема додатих историјских догађаја.</p>
+                  )}
+                </div>
+              </div>
             </div>
           </TabsContent>
 
