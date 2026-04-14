@@ -140,6 +140,81 @@ export type Database = {
         }
         Relationships: []
       }
+      sidebar_music: {
+        Row: {
+          audio_url: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          description_dialect: string | null
+          id: string
+          is_active: boolean
+          title: string
+          title_dialect: string | null
+          updated_at: string
+        }
+        Insert: {
+          audio_url: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          description_dialect?: string | null
+          id?: string
+          is_active?: boolean
+          title: string
+          title_dialect?: string | null
+          updated_at?: string
+        }
+        Update: {
+          audio_url?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          description_dialect?: string | null
+          id?: string
+          is_active?: boolean
+          title?: string
+          title_dialect?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sidebar_on_this_day: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day: number
+          id: string
+          month: number
+          text_dialect: string | null
+          text_standard: string
+          updated_at: string
+          year_text: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day: number
+          id?: string
+          month: number
+          text_dialect?: string | null
+          text_standard: string
+          updated_at?: string
+          year_text: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day?: number
+          id?: string
+          month?: number
+          text_dialect?: string | null
+          text_standard?: string
+          updated_at?: string
+          year_text?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
