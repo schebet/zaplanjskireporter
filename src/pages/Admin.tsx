@@ -333,6 +333,7 @@ const Admin = () => {
           content: form.content,
           category: form.category,
           image_url: form.image_url,
+          thumbnail_url: form.thumbnail_url || null,
           is_featured: form.is_featured,
           is_published: form.is_published,
           title_zone1: form.title_zone1 || null,
