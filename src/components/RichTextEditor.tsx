@@ -51,6 +51,9 @@ function ToolbarBtn({
 }
 
 function Toolbar({ editor }: { editor: Editor }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
   const setLink = () => {
     const prev = editor.getAttributes("link").href as string | undefined;
     const url = window.prompt("URL линка", prev || "https://");
@@ -61,12 +64,56 @@ function Toolbar({ editor }: { editor: Editor }) {
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: url, target: "_blank" }).run();
   };
-  const addImage = () => {
+  const addImageByUrl = () => {
     const url = window.prompt("URL слике", "https://");
     if (url) editor.chain().focus().setImage({ src: url }).run();
   };
+  const onUploadClick = () => fileInputRef.current?.click();
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Погрешан фајл", description: "Изаберите слику.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: "Превелика слика", description: "Максимум 10MB.", variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `editor/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage.from("article-images").upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type,
+      });
+      if (error) throw error;
+      const { data } = supabase.storage.from("article-images").getPublicUrl(path);
+      editor.chain().focus().setImage({ src: data.publicUrl, alt: file.name }).run();
+    } catch (err) {
+      toast({
+        title: "Грешка при отпремању",
+        description: err instanceof Error ? err.message : "Неуспешно отпремање слике.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-1 border-b border-border p-2 bg-muted/40 rounded-t-md">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={onFileChange}
+      />
+
       <ToolbarBtn title="Подебљано" onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive("bold")}><Bold className="h-4 w-4" /></ToolbarBtn>
       <ToolbarBtn title="Курзив" onClick={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive("italic")}><Italic className="h-4 w-4" /></ToolbarBtn>
       <ToolbarBtn title="Подвучено" onClick={() => editor.chain().focus().toggleUnderline().run()} active={editor.isActive("underline")}><UnderlineIcon className="h-4 w-4" /></ToolbarBtn>
