@@ -31,6 +31,7 @@ export type Database = {
           is_featured: boolean | null
           is_published: boolean | null
           read_time: string | null
+          thumbnail_url: string | null
           title: string
           title_zone1: string | null
           title_zone2: string | null
@@ -52,6 +53,7 @@ export type Database = {
           is_featured?: boolean | null
           is_published?: boolean | null
           read_time?: string | null
+          thumbnail_url?: string | null
           title: string
           title_zone1?: string | null
           title_zone2?: string | null
@@ -73,6 +75,7 @@ export type Database = {
           is_featured?: boolean | null
           is_published?: boolean | null
           read_time?: string | null
+          thumbnail_url?: string | null
           title?: string
           title_zone1?: string | null
           title_zone2?: string | null
