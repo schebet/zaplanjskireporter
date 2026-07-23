@@ -248,7 +248,7 @@ const Admin = () => {
   };
 
   const resetForm = () => {
-    setForm({ title: "", excerpt: "", content: "", category: "Вести", image_url: "", is_featured: false, is_published: false, title_zone1: "", excerpt_zone1: "", content_zone1: "" });
+    setForm({ title: "", excerpt: "", content: "", category: "Вести", image_url: "", thumbnail_url: "", is_featured: false, is_published: false, title_zone1: "", excerpt_zone1: "", content_zone1: "" });
     setEditing(null);
     setShowForm(false);
     setShowDialectFields(false);
