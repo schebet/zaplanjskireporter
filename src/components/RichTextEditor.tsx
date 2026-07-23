@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { processImage } from "@/lib/imageProcessing";
 import { toast } from "@/hooks/use-toast";
 
 interface RichTextEditorProps {
@@ -24,12 +25,13 @@ interface RichTextEditorProps {
 }
 
 async function uploadImageToStorage(file: File): Promise<string> {
-  const ext = file.name.split(".").pop() || "jpg";
+  const { full } = await processImage(file);
+  const ext = full.type === "image/webp" ? "webp" : "jpg";
   const path = `editor/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const { error } = await supabase.storage.from("article-images").upload(path, file, {
-    cacheControl: "3600",
+  const { error } = await supabase.storage.from("article-images").upload(path, full, {
+    cacheControl: "31536000",
     upsert: false,
-    contentType: file.type,
+    contentType: full.type,
   });
   if (error) throw error;
   return supabase.storage.from("article-images").getPublicUrl(path).data.publicUrl;
@@ -103,22 +105,14 @@ function Toolbar({ editor }: { editor: Editor }) {
       toast({ title: "Погрешан фајл", description: "Изаберите слику.", variant: "destructive" });
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast({ title: "Превелика слика", description: "Максимум 10MB.", variant: "destructive" });
+    if (file.size > 15 * 1024 * 1024) {
+      toast({ title: "Превелика слика", description: "Максимум 15MB.", variant: "destructive" });
       return;
     }
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop() || "jpg";
-      const path = `editor/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error } = await supabase.storage.from("article-images").upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type,
-      });
-      if (error) throw error;
-      const { data } = supabase.storage.from("article-images").getPublicUrl(path);
-      editor.chain().focus().setImage({ src: data.publicUrl, alt: file.name }).run();
+      const url = await uploadImageToStorage(file);
+      editor.chain().focus().setImage({ src: url, alt: file.name }).run();
     } catch (err) {
       toast({
         title: "Грешка при отпремању",

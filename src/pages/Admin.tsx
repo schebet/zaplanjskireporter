@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
 import { RichTextEditor } from "@/components/RichTextEditor";
+import { processAndUploadImage } from "@/lib/imageProcessing";
 
 type Article = Tables<"articles">;
 const categories = ["Вести", "Култура", "Традиција", "Догађаји", "Природа", "Спорт", "Белосветске вести"] as const;
@@ -83,6 +84,7 @@ const Admin = () => {
     content: "",
     category: "Вести" as string,
     image_url: "",
+    thumbnail_url: "",
     is_featured: false,
     is_published: false,
     title_zone1: "",
@@ -246,7 +248,7 @@ const Admin = () => {
   };
 
   const resetForm = () => {
-    setForm({ title: "", excerpt: "", content: "", category: "Вести", image_url: "", is_featured: false, is_published: false, title_zone1: "", excerpt_zone1: "", content_zone1: "" });
+    setForm({ title: "", excerpt: "", content: "", category: "Вести", image_url: "", thumbnail_url: "", is_featured: false, is_published: false, title_zone1: "", excerpt_zone1: "", content_zone1: "" });
     setEditing(null);
     setShowForm(false);
     setShowDialectFields(false);
@@ -261,28 +263,16 @@ const Admin = () => {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Максимална величина слике је 5MB");
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("Максимална величина слике је 15MB");
       return;
     }
 
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("article-images")
-        .upload(fileName, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabase.storage
-        .from("article-images")
-        .getPublicUrl(fileName);
-
-      setForm({ ...form, image_url: urlData.publicUrl });
-      toast.success("Слика отпремљена!");
+      const { imageUrl, thumbnailUrl } = await processAndUploadImage(file, "article-images", "articles");
+      setForm({ ...form, image_url: imageUrl, thumbnail_url: thumbnailUrl });
+      toast.success("Слика отпремљена (WebP + минијатура)!");
     } catch (e: any) {
       toast.error("Грешка при отпремању: " + (e.message || "Непозната грешка"));
     } finally {
@@ -343,6 +333,7 @@ const Admin = () => {
           content: form.content,
           category: form.category,
           image_url: form.image_url,
+          thumbnail_url: form.thumbnail_url || null,
           is_featured: form.is_featured,
           is_published: form.is_published,
           title_zone1: form.title_zone1 || null,
@@ -371,6 +362,7 @@ const Admin = () => {
         content: form.content,
         category: form.category,
         image_url: form.image_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
+        thumbnail_url: form.thumbnail_url || null,
         is_featured: form.is_featured,
         is_published: form.is_published,
         author: authorName,
@@ -392,6 +384,7 @@ const Admin = () => {
       content: article.content || "",
       category: article.category,
       image_url: article.image_url || "",
+      thumbnail_url: (article as any).thumbnail_url || "",
       is_featured: article.is_featured || false,
       is_published: article.is_published || false,
       title_zone1: article.title_zone1 || "",

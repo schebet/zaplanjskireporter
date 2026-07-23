@@ -45,7 +45,7 @@ function toDisplayArticle(a: DBArticle, dialect: string): DisplayArticle {
     author: a.author,
     date: new Date(a.created_at).toLocaleDateString("sr-Latn-RS"),
     readTime: a.read_time || "5 мин",
-    imageUrl: a.image_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
+    imageUrl: (a as any).thumbnail_url || a.image_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
     isFeatured: a.is_featured || false,
   };
 }
