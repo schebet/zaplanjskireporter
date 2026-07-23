@@ -35,7 +35,7 @@ async function uploadImageToStorage(file: File): Promise<string> {
   return supabase.storage.from("article-images").getPublicUrl(path).data.publicUrl;
 }
 
-async function uploadAndInsert(file: File, view: { dispatch: (tr: unknown) => void; state: { tr: { insert: (pos: number, node: unknown) => unknown }; selection: { from: number }; schema: { nodes: { image: { create: (attrs: Record<string, unknown>) => unknown } } } } }) {
+async function uploadAndInsert(file: File, view: import("@tiptap/pm/view").EditorView) {
   try {
     const url = await uploadImageToStorage(file);
     const node = view.state.schema.nodes.image.create({ src: url, alt: file.name });
