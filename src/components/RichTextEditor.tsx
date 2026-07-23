@@ -160,6 +160,20 @@ export function RichTextEditor({ value, onChange, placeholder, minHeight = 240 }
         style: `min-height:${minHeight}px`,
         "data-placeholder": placeholder || "",
       },
+      handlePaste: (view, event) => {
+        const files = Array.from(event.clipboardData?.files || []).filter((f) => f.type.startsWith("image/"));
+        if (files.length === 0) return false;
+        event.preventDefault();
+        files.forEach((f) => uploadAndInsert(f, view));
+        return true;
+      },
+      handleDrop: (view, event) => {
+        const files = Array.from((event as DragEvent).dataTransfer?.files || []).filter((f) => f.type.startsWith("image/"));
+        if (files.length === 0) return false;
+        event.preventDefault();
+        files.forEach((f) => uploadAndInsert(f, view));
+        return true;
+      },
     },
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
