@@ -724,11 +724,11 @@ const Admin = () => {
                       </div>
                       <div>
                         <label className="text-sm font-medium text-foreground mb-1 block">Садржај (дијалект)</label>
-                        <Textarea
+                        <RichTextEditor
                           value={form.content_zone1}
-                          onChange={(e) => setForm({ ...form, content_zone1: e.target.value })}
+                          onChange={(html) => setForm({ ...form, content_zone1: html })}
                           placeholder="Садржај на заплањском дијалекту..."
-                          rows={6}
+                          minHeight={240}
                         />
                       </div>
                     </div>
