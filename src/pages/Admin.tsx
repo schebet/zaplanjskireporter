@@ -84,6 +84,7 @@ const Admin = () => {
     content: "",
     category: "Вести" as string,
     image_url: "",
+    thumbnail_url: "",
     is_featured: false,
     is_published: false,
     title_zone1: "",
