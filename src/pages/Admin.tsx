@@ -263,28 +263,16 @@ const Admin = () => {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Максимална величина слике је 5MB");
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("Максимална величина слике је 15MB");
       return;
     }
 
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("article-images")
-        .upload(fileName, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabase.storage
-        .from("article-images")
-        .getPublicUrl(fileName);
-
-      setForm({ ...form, image_url: urlData.publicUrl });
-      toast.success("Слика отпремљена!");
+      const { imageUrl, thumbnailUrl } = await processAndUploadImage(file, "article-images", "articles");
+      setForm({ ...form, image_url: imageUrl, thumbnail_url: thumbnailUrl });
+      toast.success("Слика отпремљена (WebP + минијатура)!");
     } catch (e: any) {
       toast.error("Грешка при отпремању: " + (e.message || "Непозната грешка"));
     } finally {
