@@ -7,6 +7,7 @@ import { useDialect } from "@/contexts/DialectContext";
 import { Loader2, Calendar, Clock, User, Facebook, Twitter, Share2, Link as LinkIcon } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import { ArticleComments } from "@/components/ArticleComments";
+import DOMPurify from "dompurify";
 
 type DBArticle = Tables<"articles">;
 
