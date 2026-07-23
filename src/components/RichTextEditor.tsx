@@ -132,7 +132,10 @@ function Toolbar({ editor }: { editor: Editor }) {
       <ToolbarBtn title="Десно" onClick={() => editor.chain().focus().setTextAlign("right").run()} active={editor.isActive({ textAlign: "right" })}><AlignRight className="h-4 w-4" /></ToolbarBtn>
       <div className="w-px h-6 bg-border mx-1" />
       <ToolbarBtn title="Линк" onClick={setLink} active={editor.isActive("link")}><LinkIcon className="h-4 w-4" /></ToolbarBtn>
-      <ToolbarBtn title="Слика" onClick={addImage}><ImageIcon className="h-4 w-4" /></ToolbarBtn>
+      <ToolbarBtn title="Слика (URL)" onClick={addImageByUrl}><ImageIcon className="h-4 w-4" /></ToolbarBtn>
+      <ToolbarBtn title="Отпреми слику" onClick={onUploadClick} disabled={uploading}>
+        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+      </ToolbarBtn>
       <ToolbarBtn title="Разделник" onClick={() => editor.chain().focus().setHorizontalRule().run()}><Minus className="h-4 w-4" /></ToolbarBtn>
       <div className="w-px h-6 bg-border mx-1" />
       <ToolbarBtn title="Опозови" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()}><Undo className="h-4 w-4" /></ToolbarBtn>
