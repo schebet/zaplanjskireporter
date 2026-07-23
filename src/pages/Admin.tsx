@@ -384,6 +384,7 @@ const Admin = () => {
       content: article.content || "",
       category: article.category,
       image_url: article.image_url || "",
+      thumbnail_url: (article as any).thumbnail_url || "",
       is_featured: article.is_featured || false,
       is_published: article.is_published || false,
       title_zone1: article.title_zone1 || "",
