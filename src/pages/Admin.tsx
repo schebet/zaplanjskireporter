@@ -638,7 +638,12 @@ const Admin = () => {
                   </div>
                   <div className="md:col-span-2">
                     <label className="text-sm font-medium text-foreground mb-1 block">Садржај</label>
-                    <Textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={6} />
+                    <RichTextEditor
+                      value={form.content}
+                      onChange={(html) => setForm({ ...form, content: html })}
+                      placeholder="Унесите садржај чланка..."
+                      minHeight={300}
+                    />
                   </div>
                   <div>
                     <label className="text-sm font-medium text-foreground mb-1 block">Категорија</label>
