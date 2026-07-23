@@ -23,6 +23,32 @@ interface RichTextEditorProps {
   minHeight?: number;
 }
 
+async function uploadImageToStorage(file: File): Promise<string> {
+  const ext = file.name.split(".").pop() || "jpg";
+  const path = `editor/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage.from("article-images").upload(path, file, {
+    cacheControl: "3600",
+    upsert: false,
+    contentType: file.type,
+  });
+  if (error) throw error;
+  return supabase.storage.from("article-images").getPublicUrl(path).data.publicUrl;
+}
+
+async function uploadAndInsert(file: File, view: { dispatch: (tr: unknown) => void; state: { tr: { insert: (pos: number, node: unknown) => unknown }; selection: { from: number }; schema: { nodes: { image: { create: (attrs: Record<string, unknown>) => unknown } } } } }) {
+  try {
+    const url = await uploadImageToStorage(file);
+    const node = view.state.schema.nodes.image.create({ src: url, alt: file.name });
+    view.dispatch(view.state.tr.insert(view.state.selection.from, node));
+  } catch (err) {
+    toast({
+      title: "Грешка при отпремању",
+      description: err instanceof Error ? err.message : "Неуспешно отпремање слике.",
+      variant: "destructive",
+    });
+  }
+}
+
 function ToolbarBtn({
   onClick, active, disabled, title, children,
 }: {
