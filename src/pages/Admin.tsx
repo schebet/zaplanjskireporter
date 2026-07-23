@@ -362,6 +362,7 @@ const Admin = () => {
         content: form.content,
         category: form.category,
         image_url: form.image_url || "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
+        thumbnail_url: form.thumbnail_url || null,
         is_featured: form.is_featured,
         is_published: form.is_published,
         author: authorName,
