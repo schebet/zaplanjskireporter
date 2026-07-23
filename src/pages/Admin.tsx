@@ -10,6 +10,7 @@ import { Plus, LogOut, Trash2, Edit, Eye, EyeOff, Star, Sparkles, Loader2, Users
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
+import { RichTextEditor } from "@/components/RichTextEditor";
 
 type Article = Tables<"articles">;
 const categories = ["Вести", "Култура", "Традиција", "Догађаји", "Природа", "Спорт", "Белосветске вести"] as const;
