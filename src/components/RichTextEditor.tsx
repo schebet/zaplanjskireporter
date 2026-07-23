@@ -4,21 +4,49 @@ import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bold, Italic, Underline as UnderlineIcon, Strikethrough,
   Heading2, Heading3, List, ListOrdered, Quote, Undo, Redo,
   Link as LinkIcon, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight,
-  Code, Minus,
+  Code, Minus, Upload, Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 
 interface RichTextEditorProps {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
   minHeight?: number;
+}
+
+async function uploadImageToStorage(file: File): Promise<string> {
+  const ext = file.name.split(".").pop() || "jpg";
+  const path = `editor/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage.from("article-images").upload(path, file, {
+    cacheControl: "3600",
+    upsert: false,
+    contentType: file.type,
+  });
+  if (error) throw error;
+  return supabase.storage.from("article-images").getPublicUrl(path).data.publicUrl;
+}
+
+async function uploadAndInsert(file: File, view: import("@tiptap/pm/view").EditorView) {
+  try {
+    const url = await uploadImageToStorage(file);
+    const node = view.state.schema.nodes.image.create({ src: url, alt: file.name });
+    view.dispatch(view.state.tr.insert(view.state.selection.from, node));
+  } catch (err) {
+    toast({
+      title: "Грешка при отпремању",
+      description: err instanceof Error ? err.message : "Неуспешно отпремање слике.",
+      variant: "destructive",
+    });
+  }
 }
 
 function ToolbarBtn({
@@ -49,6 +77,9 @@ function ToolbarBtn({
 }
 
 function Toolbar({ editor }: { editor: Editor }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
   const setLink = () => {
     const prev = editor.getAttributes("link").href as string | undefined;
     const url = window.prompt("URL линка", prev || "https://");
@@ -59,12 +90,56 @@ function Toolbar({ editor }: { editor: Editor }) {
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: url, target: "_blank" }).run();
   };
-  const addImage = () => {
+  const addImageByUrl = () => {
     const url = window.prompt("URL слике", "https://");
     if (url) editor.chain().focus().setImage({ src: url }).run();
   };
+  const onUploadClick = () => fileInputRef.current?.click();
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Погрешан фајл", description: "Изаберите слику.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: "Превелика слика", description: "Максимум 10MB.", variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `editor/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage.from("article-images").upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type,
+      });
+      if (error) throw error;
+      const { data } = supabase.storage.from("article-images").getPublicUrl(path);
+      editor.chain().focus().setImage({ src: data.publicUrl, alt: file.name }).run();
+    } catch (err) {
+      toast({
+        title: "Грешка при отпремању",
+        description: err instanceof Error ? err.message : "Неуспешно отпремање слике.",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-1 border-b border-border p-2 bg-muted/40 rounded-t-md">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={onFileChange}
+      />
+
       <ToolbarBtn title="Подебљано" onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive("bold")}><Bold className="h-4 w-4" /></ToolbarBtn>
       <ToolbarBtn title="Курзив" onClick={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive("italic")}><Italic className="h-4 w-4" /></ToolbarBtn>
       <ToolbarBtn title="Подвучено" onClick={() => editor.chain().focus().toggleUnderline().run()} active={editor.isActive("underline")}><UnderlineIcon className="h-4 w-4" /></ToolbarBtn>
@@ -83,7 +158,10 @@ function Toolbar({ editor }: { editor: Editor }) {
       <ToolbarBtn title="Десно" onClick={() => editor.chain().focus().setTextAlign("right").run()} active={editor.isActive({ textAlign: "right" })}><AlignRight className="h-4 w-4" /></ToolbarBtn>
       <div className="w-px h-6 bg-border mx-1" />
       <ToolbarBtn title="Линк" onClick={setLink} active={editor.isActive("link")}><LinkIcon className="h-4 w-4" /></ToolbarBtn>
-      <ToolbarBtn title="Слика" onClick={addImage}><ImageIcon className="h-4 w-4" /></ToolbarBtn>
+      <ToolbarBtn title="Слика (URL)" onClick={addImageByUrl}><ImageIcon className="h-4 w-4" /></ToolbarBtn>
+      <ToolbarBtn title="Отпреми слику" onClick={onUploadClick} disabled={uploading}>
+        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+      </ToolbarBtn>
       <ToolbarBtn title="Разделник" onClick={() => editor.chain().focus().setHorizontalRule().run()}><Minus className="h-4 w-4" /></ToolbarBtn>
       <div className="w-px h-6 bg-border mx-1" />
       <ToolbarBtn title="Опозови" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()}><Undo className="h-4 w-4" /></ToolbarBtn>
@@ -107,6 +185,20 @@ export function RichTextEditor({ value, onChange, placeholder, minHeight = 240 }
         class: "prose prose-sm max-w-none focus:outline-none px-4 py-3",
         style: `min-height:${minHeight}px`,
         "data-placeholder": placeholder || "",
+      },
+      handlePaste: (view, event) => {
+        const files = Array.from(event.clipboardData?.files || []).filter((f) => f.type.startsWith("image/"));
+        if (files.length === 0) return false;
+        event.preventDefault();
+        files.forEach((f) => uploadAndInsert(f, view));
+        return true;
+      },
+      handleDrop: (view, event) => {
+        const files = Array.from((event as DragEvent).dataTransfer?.files || []).filter((f) => f.type.startsWith("image/"));
+        if (files.length === 0) return false;
+        event.preventDefault();
+        files.forEach((f) => uploadAndInsert(f, view));
+        return true;
       },
     },
     onUpdate: ({ editor }) => {
