@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { processImage } from "@/lib/imageProcessing";
 import { toast } from "@/hooks/use-toast";
 
 interface RichTextEditorProps {
