@@ -10,6 +10,7 @@ import { Plus, LogOut, Trash2, Edit, Eye, EyeOff, Star, Sparkles, Loader2, Users
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
+import { RichTextEditor } from "@/components/RichTextEditor";
 
 type Article = Tables<"articles">;
 const categories = ["Вести", "Култура", "Традиција", "Догађаји", "Природа", "Спорт", "Белосветске вести"] as const;
@@ -637,7 +638,12 @@ const Admin = () => {
                   </div>
                   <div className="md:col-span-2">
                     <label className="text-sm font-medium text-foreground mb-1 block">Садржај</label>
-                    <Textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} rows={6} />
+                    <RichTextEditor
+                      value={form.content}
+                      onChange={(html) => setForm({ ...form, content: html })}
+                      placeholder="Унесите садржај чланка..."
+                      minHeight={300}
+                    />
                   </div>
                   <div>
                     <label className="text-sm font-medium text-foreground mb-1 block">Категорија</label>
@@ -718,11 +724,11 @@ const Admin = () => {
                       </div>
                       <div>
                         <label className="text-sm font-medium text-foreground mb-1 block">Садржај (дијалект)</label>
-                        <Textarea
+                        <RichTextEditor
                           value={form.content_zone1}
-                          onChange={(e) => setForm({ ...form, content_zone1: e.target.value })}
+                          onChange={(html) => setForm({ ...form, content_zone1: html })}
                           placeholder="Садржај на заплањском дијалекту..."
-                          rows={6}
+                          minHeight={240}
                         />
                       </div>
                     </div>
