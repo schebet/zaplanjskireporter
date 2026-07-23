@@ -122,9 +122,14 @@ const Article = () => {
             </button>
           </div>
           <p className="text-lg text-muted-foreground mb-8 font-medium leading-relaxed">{excerpt}</p>
-          <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap mb-8">
-            {content}
-          </div>
+          <div
+            className="prose prose-lg max-w-none text-foreground leading-relaxed mb-8 prose-headings:font-serif prose-a:text-accent"
+            dangerouslySetInnerHTML={{
+              __html: /<[a-z][\s\S]*>/i.test(content)
+                ? DOMPurify.sanitize(content)
+                : DOMPurify.sanitize(content.replace(/\n/g, "<br/>")),
+            }}
+          />
           <ArticleComments articleId={article.id} />
         </article>
       </main>
