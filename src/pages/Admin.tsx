@@ -403,8 +403,9 @@ const Admin = () => {
       return;
     }
     if (!confirm("Да ли сте сигурни?")) return;
-    const { error } = await supabase.from("articles").delete().eq("id", article.id);
+    const { data, error } = await supabase.from("articles").delete().eq("id", article.id).select("id");
     if (error) toast.error("Грешка: " + error.message);
+    else if (!data?.length) toast.error("Чланак није обрисан. Проверите право приступа или освежите листу.");
     else {
       toast.success("Чланак обрисан");
       fetchArticles();
