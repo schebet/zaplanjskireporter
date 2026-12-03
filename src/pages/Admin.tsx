@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Tables } from "@/integrations/supabase/types";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { processAndUploadImage } from "@/lib/imageProcessing";
+import { canDeleteArticle } from "@/lib/articlePermissions";
 
 type Article = Tables<"articles">;
 const categories = ["Вести", "Култура", "Традиција", "Догађаји", "Природа", "Спорт", "Белосветске вести"] as const;
@@ -396,9 +397,13 @@ const Admin = () => {
     setShowDialectFields(!!(article.title_zone1 || article.excerpt_zone1 || article.content_zone1));
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (article: Article) => {
+    if (!canDeleteArticle(role, user?.id, article)) {
+      toast.error("Немате право да обришете овај чланак");
+      return;
+    }
     if (!confirm("Да ли сте сигурни?")) return;
-    const { error } = await supabase.from("articles").delete().eq("id", id);
+    const { error } = await supabase.from("articles").delete().eq("id", article.id);
     if (error) toast.error("Грешка: " + error.message);
     else {
       toast.success("Чланак обрисан");
@@ -769,8 +774,13 @@ const Admin = () => {
                     <Button size="sm" variant="ghost" onClick={() => handleEdit(article)}>
                       <Edit className="h-4 w-4" />
                     </Button>
-                    {role === "admin" && (
-                      <Button size="sm" variant="ghost" onClick={() => handleDelete(article.id)}>
+                    {canDeleteArticle(role, user?.id, article) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDelete(article)}
+                        aria-label={`Обриши чланак: ${article.title}`}
+                      >
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     )}
